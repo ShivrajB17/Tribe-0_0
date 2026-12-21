@@ -95,7 +95,25 @@ interface LocalDatabase {
   analytics: AnalyticsRecord[];
 }
 
-const LOCAL_DB_PATH = path.join(process.cwd(), '.data', 'tribe-db.json');
+const IS_SERVERLESS = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
+const LOCAL_DB_PATH = IS_SERVERLESS
+  ? path.join('/tmp', 'tribe-db.json')
+  : path.join(process.cwd(), '.data', 'tribe-db.json');
+
+const globalForDb = globalThis as typeof globalThis & {
+  __tribeMemoryDb?: LocalDatabase;
+};
+
+function createFreshLocalDb(): LocalDatabase {
+  return {
+    events: [...SEED_EVENTS],
+    applications: [],
+    rsvps: [],
+    episodeNotifications: [],
+    dataRequests: [],
+    analytics: [],
+  };
+}
 
 export function isSupabaseServerConfigured(): boolean {
   return Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY);
@@ -122,10 +140,14 @@ export function generatePassId(seed: string): string {
 }
 
 async function readLocalDb(): Promise<LocalDatabase> {
+  if (globalForDb.__tribeMemoryDb) {
+    return globalForDb.__tribeMemoryDb;
+  }
+
   try {
     const raw = await fs.readFile(LOCAL_DB_PATH, 'utf8');
     const parsed = JSON.parse(raw) as Partial<LocalDatabase>;
-    return {
+    const loaded: LocalDatabase = {
       events: parsed.events && parsed.events.length > 0 ? parsed.events : [...SEED_EVENTS],
       applications: parsed.applications ?? [],
       rsvps: parsed.rsvps ?? [],
@@ -133,23 +155,25 @@ async function readLocalDb(): Promise<LocalDatabase> {
       dataRequests: parsed.dataRequests ?? [],
       analytics: parsed.analytics ?? [],
     };
+    globalForDb.__tribeMemoryDb = loaded;
+    return loaded;
   } catch {
-    const fresh: LocalDatabase = {
-      events: [...SEED_EVENTS],
-      applications: [],
-      rsvps: [],
-      episodeNotifications: [],
-      dataRequests: [],
-      analytics: [],
-    };
-    await writeLocalDb(fresh);
+    // Never write to disk on a read path — serverless filesystems (/var/task) are read-only.
+    const fresh = createFreshLocalDb();
+    globalForDb.__tribeMemoryDb = fresh;
     return fresh;
   }
 }
 
 async function writeLocalDb(db: LocalDatabase): Promise<void> {
-  await fs.mkdir(path.dirname(LOCAL_DB_PATH), { recursive: true });
-  await fs.writeFile(LOCAL_DB_PATH, JSON.stringify(db, null, 2), 'utf8');
+  globalForDb.__tribeMemoryDb = db;
+  try {
+    await fs.mkdir(path.dirname(LOCAL_DB_PATH), { recursive: true });
+    await fs.writeFile(LOCAL_DB_PATH, JSON.stringify(db, null, 2), 'utf8');
+  } catch (err) {
+    // Keep serving from in-memory fallback if filesystem is read-only (connect Supabase for durable prod storage)
+    console.warn('[TRIBE db] Could not persist local JSON file, using memory fallback:', err);
+  }
 }
 
 function toPublicEvent(
