@@ -1,0 +1,118 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
+
+  --color-obsidian: #0A0A0A;
+  --color-surface: #141414;
+  --color-surface-hover: #1C1C1C;
+  --color-hairline: #242424;
+  --color-ink: #F5F3EF;
+  --color-stone: #A1A09C;
+  --color-gold: #F5C518;
+  --color-open: #22C55E;
+}
+
+:root {
+  --bg-obsidian: #0A0A0A;
+  --bg-surface: #141414;
+  --bg-surface-hover: #1C1C1C;
+  --border-hairline: #242424;
+  --text-primary: #F5F3EF;
+  --text-secondary: #A1A09C;
+  --accent-gold: #F5C518;
+  --status-open: #22C55E;
+
+  color-scheme: dark;
+  background-color: var(--bg-obsidian);
+  color: var(--text-primary);
+}
+
+@layer base {
+  html {
+    background-color: var(--bg-obsidian);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    overflow-x: clip;
+  }
+
+  body {
+    background-color: var(--bg-obsidian);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    line-height: 1.6;
+    overflow-x: clip;
+    min-height: 100dvh;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    letter-spacing: -0.035em;
+    line-height: 1.02;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent-gold);
+    outline-offset: 2px;
+  }
+
+  button, a, [role="tab"] {
+    touch-action: manipulation;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.035em;
+  line-height: 1.02;
+}
+
+dialog.tribe-dialog {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  max-width: none;
+  max-height: none;
+  width: 100dvw;
+  height: 100dvh;
+  color: var(--text-primary);
+}
+
+dialog.tribe-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.tribe-dialog[open] {
+  display: flex;
+}
+
+dialog.tribe-dialog::backdrop {
+  background: rgba(5, 5, 5, 0.78);
+  backdrop-filter: blur(4px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.poster-fallback {
+  background-color: #141414;
+  background-image: linear-gradient(135deg, #181818 0%, #101010 100%);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
